@@ -687,7 +687,7 @@ class Map():
         with open(fname, "w") as w:
             for j in range(idx.shape[0]):
 
-                v = self._maps[atom_type][idx[j][0], idx[j][1], idx[j][2]]
+                v = self._maps[map_type][idx[j][0], idx[j][1], idx[j][2]]
 
                 if v > 999.99:
                     v = 999.99
