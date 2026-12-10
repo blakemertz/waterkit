@@ -332,6 +332,10 @@ def _convert_amber_to_autodock_types(molecule):
     return molecule
 
 
+# Gap distance recorded when the C or N backbone atom is missing
+MISSING_BACKBONE_GAP = 9999.999
+
+
 def _make_leap_template(parm, ns_names, gaplist, sslist, input_pdb, 
                         prmtop='prmtop', rst7='rst7', lib_files=None, frcmod_files=None):
     # Change ff14SB to ff19SB
@@ -373,8 +377,12 @@ def _make_leap_template(parm, ns_names, gaplist, sslist, input_pdb,
     #  more_leap_cmds
     more_leap_cmds = ''
     if gaplist:
+        # resid1/resid2 are already 1-based sequential indices (see _find_gaps)
         for d, res1, resid1, res2, resid2 in gaplist:
-            more_leap_cmds += 'deleteBond x.%d.C x.%d.N\n' % (resid1 + 1, resid2 + 1)
+            if d >= MISSING_BACKBONE_GAP:
+                # C or N is missing, so there is no bond to delete
+                continue
+            more_leap_cmds += 'deleteBond x.%d.C x.%d.N\n' % (resid1, resid2)
 
     #  process sslist
     if sslist:
@@ -493,7 +501,8 @@ def _find_gaps(molecule, resprot, fill_gaps=False):
             c_atom = [atom for atom in residue.atoms if atom.name == 'C'][0]
             n_atom = [atom for atom in next_residue.atoms if atom.name == 'N'][0]
         except:
-            gaprecord = (9999.999, c_atom.residue.name, i + 1, n_atom.residue.name, i + 2)
+            # c_atom/n_atom may be unset or left over from the previous residue here
+            gaprecord = (MISSING_BACKBONE_GAP, residue.name, i + 1, next_residue.name, i + 2)
             gaplist.append(gaprecord)
 
             if fill_gaps:
